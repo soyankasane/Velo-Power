@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VeloPower - Cyclist Power Estimator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="VeloPower">
+    <meta name="apple-mobile-web-app-title" content="VeloPower">
+    <meta name="theme-color" content="#1F2937">
+    <meta name="msapplication-navbutton-color" content="#1F2937">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" type="image/png" href="https://placehold.co/192x192/1F2937/FFFFFF?text=VP">
+    <link rel="apple-touch-icon" href="https://placehold.co/192x192/1F2937/FFFFFF?text=VP">
+    <link rel="manifest" href="data:application/manifest+json;base64,ew0KICAibmFtZSI6ICJWZWxvUG93ZXIgLSBDeWNsaXN0IFBvd2VyIEVzdGltYXRvciIsDQogICJzaG9ydF9uYW1lIjogIlZlbG9Qb3dlciIsDQogICJzdGFydF91cmwiOiAiLiIsDQogICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLA0KICAiYmFja2dyb3VuZF9jb2xvciI6ICIjMWYyOTM3IiwNCiAgInRoZW1lX2NvbG9yIjogIiMxZjI5MzciLA0KICAiZGVzY3JpcHRpb24iOiAiQSBwcm9ncmVzc2l2ZSB3ZWIgYXBwIHRvIGVzdGltYXRlIGN5Y2xpbmcgcG93ZXIgb3V0cHV0IGJhc2VkIG9uIHJpZGUgZGF0YS4iLA0KICAiaWNvbnMiOiBbDQogICAgew0KICAgICAgInNyYyI6ICJodHRwczovL3BsYWNlaG9sZC5jby8xOTJ4MTkyLzFGMjkzNy9GRkZGRkY/dGV4dD1WQyIsDQogICAgICAic2l6ZXMiOiAiMTkyeDE5MiIsDQogICAgICAidHlwZSI6ICJpbWFnZS9wbmciDQogICAgfSwNCiAgICB7DQogICAgICAic3JjIjogImh0dHBzOi8vcGxhY2Vob2xkLmNvLzUxMng1MTIvMUYyOTM3L0ZGRkZGRj90ZXh0PVZDIiwNCiAgICAgICJzaXplcyI6ICI1MTJ4NTEyIiwNCiAgICAgICJ0eXBlIjogImltYWdlL3BuZyINCiAgICB9DQogIF0NCn0=">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .tab-button.active {
+            border-color: #3B82F6;
+            color: #3B82F6;
+            background-color: #EFF6FF;
+        }
+        .loader {
+            border-top-color: #3B82F6;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 min-h-screen">
+
+    <div class="container mx-auto p-4 max-w-2xl">
+
+        <!-- Header -->
+        <header class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-gray-900 dark:text-white">VeloPower Estimator</h1>
+            <p class="text-gray-600 dark:text-gray-400">Estimate your cycling power output.</p>
+        </header>
+
+        <!-- Main Content -->
+        <main class="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg">
+
+            <!-- Data Source Tabs -->
+            <div class="mb-6">
+                <div class="flex border-b border-gray-200 dark:border-gray-700">
+                    <button id="manualTab" class="tab-button flex-1 py-3 px-2 text-center font-medium border-b-2 transition-colors duration-300 active">Manual Entry</button>
+                    <button id="connectTab" class="tab-button flex-1 py-3 px-2 text-center font-medium border-b-2 transition-colors duration-300">Connect Services</button>
+                </div>
+            </div>
+
+            <!-- Manual Entry Section -->
+            <div id="manualEntry" class="space-y-6">
+                <div>
+                    <h3 class="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Rider & Bike</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="riderWeight" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Rider Weight (kg)</label>
+                            <input type="number" id="riderWeight" value="75" class="mt-1 block w-full bg-gray-50 dark:bg-gray-700 border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label for="bikeWeight" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Bike Weight (kg)</label>
+                            <input type="number" id="bikeWeight" value="9" class="mt-1 block w-full bg-gray-50 dark:bg-gray-700 border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Ride Data</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="distance" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Distance (km)</label>
+                            <input type="number" id="distance" value="40" class="mt-1 block w-full bg-gray-50 dark:bg-gray-700 border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label for="elevation" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Elevation Gain (m)</label>
+                            <input type="number" id="elevation" value="200" class="mt-1 block w-full bg-gray-50 dark:bg-gray-700 border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                         <div>
+                            <label for="hours" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Time (Hours)</label>
+                            <input type="number" id="hours" value="1" class="mt-1 block w-full bg-gray-50 dark:bg-gray-700 border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label for="minutes" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Time (Minutes)</label>
+                            <input type="number" id="minutes" value="30" class="mt-1 block w-full bg-gray-50 dark:bg-gray-700 border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                    </div>
+                </div>
+                
+                <div>
+                    <button id="calculateBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition-transform transform hover:scale-105">
+                        Calculate Power
+                    </button>
+                </div>
+            </div>
+
+            <!-- Connect Services Section -->
+            <div id="connectServices" class="hidden space-y-4">
+                <p class="text-gray-600 dark:text-gray-400 text-center">Simulate data import from popular services.</p>
+                <button class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-4 rounded-lg shadow-md flex items-center justify-center space-x-2">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12.18 2.25c.06 0 .12.02.16.06l1.22 1.22a.25.25 0 010 .36l-1.22 1.22a.25.25 0 01-.42-.18V3.69c-3.14.4-5.59 2.05-6.85 4.39a.75.75 0 01-1.3-.5c1.4-2.67 4.3-4.4 7.83-4.4zM2.25 12.18c0-.06.02-.12.06-.16l1.22-1.22a.25.25 0 01.36 0l1.22 1.22a.25.25 0 01-.18.42h-1.22c.4 3.14 2.05 5.59 4.39 6.85a.75.75 0 01-.5 1.3c-2.67-1.4-4.4-4.3-4.4-7.83v-1.22zm19.5 0c0 .06-.02.12-.06.16l-1.22 1.22a.25.25 0 01-.36 0l-1.22-1.22a.25.25 0 01.18-.42h1.22c-.4-3.14-2.05-5.59-4.39-6.85a.75.75 0 01.5-1.3c2.67 1.4 4.4 4.3 4.4 7.83v1.22zM12 10.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm-2.62 4.62a.25.25 0 01.18.42l-1.22 1.22a.25.25 0 01-.36 0l-1.22-1.22a.25.25 0 01.18-.42h2.44zm6.44 0h2.44a.25.25 0 01.18.42l-1.22 1.22a.25.25 0 01-.36 0l-1.22-1.22a.25.25 0 01.18-.42z"></path></svg>
+                    <span>Load Strava Hilly Ride Data</span>
+                </button>
+                 <button class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg shadow-md flex items-center justify-center space-x-2">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 488 512" aria-hidden="true"><path d="M488 256C488 393 377 504 240 504S-8 393-8 256-17.3 8 120 8s248 114.3 248 248zM339.3 148.7c-11.4-15.1-30.8-21.3-48.8-15.9L113 184.4c-17.2 5.1-28.4 21.2-26.6 38.6s17.9 30 35.1 28.7l178.6-52.9c17.9-5.3 29.8-21.1 29.2-39.1zM280 304a48 48 0 1 0-96 0 48 48 0 1 0 96 0z"/></svg>
+                    <span>Load Garmin Flat Ride Data</span>
+                </button>
+            </div>
+        </main>
+
+        <!-- Results Section -->
+        <section id="results" class="hidden mt-6 bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg">
+             <div id="loader" class="hidden my-4 flex justify-center">
+                <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-12 w-12"></div>
+            </div>
+            <div id="resultsContent">
+                <h2 class="text-2xl font-bold text-center mb-4 text-gray-900 dark:text-white">Estimated Power Output</h2>
+                <div class="text-center mb-6">
+                    <p class="text-5xl font-extrabold text-blue-600 dark:text-blue-400"><span id="avgPower"></span> W</p>
+                    <p class="text-gray-600 dark:text-gray-400">Average Power</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center mb-6">
+                    <div>
+                        <p class="text-xl font-bold text-gray-900 dark:text-white" id="avgSpeed"></p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Avg Speed</p>
+                    </div>
+                    <div>
+                        <p class="text-xl font-bold text-gray-900 dark:text-white" id="totalTime"></p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Total Time</p>
+                    </div>
+                    <div>
+                        <p class="text-xl font-bold text-gray-900 dark:text-white" id="workDone"></p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Work Done</p>
+                    </div>
+                </div>
+                
+                <div>
+                    <canvas id="powerChart"></canvas>
+                </div>
+
+                <div class="mt-4 text-center">
+                    <button id="recalculateBtn" class="w-full sm:w-auto bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-bold py-3 px-6 rounded-lg shadow-md transition-colors">
+                        New Calculation
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // --- PWA Service Worker Registration ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('ServiceWorker registration failed: ', error);
+                    });
+            });
+        }
+        
+        const serviceWorkerCode = `
+            const CACHE_NAME = 'velopower-v1';
+            const urlsToCache = [
+                '/',
+                'https://cdn.tailwindcss.com',
+                'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
+                'https://cdn.jsdelivr.net/npm/chart.js'
+            ];
+
+            self.addEventListener('install', event => {
+                event.waitUntil(
+                    caches.open(CACHE_NAME)
+                        .then(cache => {
+                            console.log('Opened cache');
+                            return cache.addAll(urlsToCache);
+                        })
+                );
+            });
+
+            self.addEventListener('fetch', event => {
+                event.respondWith(
+                    caches.match(event.request)
+                        .then(response => {
+                            if (response) {
+                                return response;
+                            }
+                            return fetch(event.request);
+                        }
+                    )
+                );
+            });
+        `;
+        
+        const swBlob = new Blob([serviceWorkerCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register(swUrl)
+                .then(reg => console.log('Service worker registered!', reg))
+                .catch(err => console.log('Error registering service worker', err));
+        }
+
+        // --- UI Elements ---
+        const manualTab = document.getElementById('manualTab');
+        const connectTab = document.getElementById('connectTab');
+        const manualEntry = document.getElementById('manualEntry');
+        const connectServices = document.getElementById('connectServices');
+        const calculateBtn = document.getElementById('calculateBtn');
+        const resultsSection = document.getElementById('results');
+        const loader = document.getElementById('loader');
+        const resultsContent = document.getElementById('resultsContent');
+        const recalculateBtn = document.getElementById('recalculateBtn');
+        
+        // --- Input Fields ---
+        const riderWeightInput = document.getElementById('riderWeight');
+        const bikeWeightInput = document.getElementById('bikeWeight');
+        const distanceInput = document.getElementById('distance');
+        const elevationInput = document.getElementById('elevation');
+        const hoursInput = document.getElementById('hours');
+        const minutesInput = document.getElementById('minutes');
+
+        // --- Result Displays ---
+        const avgPowerDisplay = document.getElementById('avgPower');
+        const avgSpeedDisplay = document.getElementById('avgSpeed');
+        const totalTimeDisplay = document.getElementById('totalTime');
+        const workDoneDisplay = document.getElementById('workDone');
+
+        // --- Chart ---
+        let powerChart;
+        const chartCanvas = document.getElementById('powerChart');
+
+        // --- Tab Switching Logic ---
+        manualTab.addEventListener('click', () => {
+            manualEntry.classList.remove('hidden');
+            connectServices.classList.add('hidden');
+            manualTab.classList.add('active');
+            connectTab.classList.remove('active');
+        });
+
+        connectTab.addEventListener('click', () => {
+            manualEntry.classList.add('hidden');
+            connectServices.classList.remove('hidden');
+            manualTab.classList.remove('active');
+            connectTab.classList.add('active');
+        });
+
+        // --- Event Listeners ---
+        calculateBtn.addEventListener('click', () => {
+            const rideData = {
+                riderWeight: parseFloat(riderWeightInput.value),
+                bikeWeight: parseFloat(bikeWeightInput.value),
+                distance: parseFloat(distanceInput.value),
+                elevation: parseFloat(elevationInput.value),
+                hours: parseFloat(hoursInput.value),
+                minutes: parseFloat(minutesInput.value),
+            };
+            processAndDisplay(rideData);
+        });
+        
+        recalculateBtn.addEventListener('click', () => {
+            resultsSection.classList.add('hidden');
+            document.querySelector('main').classList.remove('hidden');
+        });
+        
+        // --- Simulated Data Loaders ---
+        document.querySelector('.bg-orange-500').addEventListener('click', () => {
+            // Simulate a hilly Strava ride
+            riderWeightInput.value = 80;
+            bikeWeightInput.value = 8.5;
+            distanceInput.value = 65;
+            elevationInput.value = 1100;
+            hoursInput.value = 2;
+            minutesInput.value = 45;
+            const rideData = {
+                riderWeight: 80, bikeWeight: 8.5, distance: 65,
+                elevation: 1100, hours: 2, minutes: 45,
+            };
+            processAndDisplay(rideData);
+        });
+
+        document.querySelector('.bg-blue-500').addEventListener('click', () => {
+            // Simulate a flat Garmin ride
+            riderWeightInput.value = 72;
+            bikeWeightInput.value = 9.5;
+            distanceInput.value = 100;
+            elevationInput.value = 50;
+            hoursInput.value = 3;
+            minutesInput.value = 5;
+            const rideData = {
+                riderWeight: 72, bikeWeight: 9.5, distance: 100,
+                elevation: 50, hours: 3, minutes: 5,
+            };
+            processAndDisplay(rideData);
+        });
+
+        // --- Processing and Display Logic ---
+        function processAndDisplay(rideData) {
+            if (validateInputs(rideData)) {
+                document.querySelector('main').classList.add('hidden');
+                resultsSection.classList.remove('hidden');
+                resultsContent.classList.add('hidden');
+                loader.classList.remove('hidden');
+                
+                // Simulate processing time
+                setTimeout(() => {
+                    const power = calculateAveragePower(rideData);
+                    displayResults(power, rideData);
+                    loader.classList.add('hidden');
+                    resultsContent.classList.remove('hidden');
+                }, 1500);
+            }
+        }
+        
+        function validateInputs(data) {
+            for (const key in data) {
+                if (isNaN(data[key]) || data[key] < 0) {
+                    alert(`Please enter a valid, non-negative number for ${key}.`);
+                    return false;
+                }
+            }
+            if ((data.hours * 60 + data.minutes) <= 0) {
+                alert('Total time must be greater than zero.');
+                return false;
+            }
+            return true;
+        }
+
+        // --- Core Calculation Engine ---
+        function calculateAveragePower(data) {
+            // CONSTANTS
+            const g = 9.81; // Gravity (m/s^2)
+            const Crr = 0.005; // Coefficient of rolling resistance (typical for road bikes)
+            const rho = 1.225; // Air density (kg/m^3) at sea level
+            const Cda = 0.32; // Drag area (m^2), average for rider on hoods
+            const drivetrainLoss = 0.03; // ~3% loss in drivetrain
+            
+            // CONVERSIONS
+            const totalMass = data.riderWeight + data.bikeWeight; // kg
+            const distanceMeters = data.distance * 1000; // m
+            const totalTimeSeconds = (data.hours * 3600) + (data.minutes * 60); // s
+            
+            // CALCULATIONS
+            const velocity = distanceMeters / totalTimeSeconds; // m/s
+            const slope = (distanceMeters > 0) ? (data.elevation / distanceMeters) : 0;
+            const hillAngle = Math.atan(slope);
+
+            // 1. Force of Rolling Resistance
+            const forceRolling = g * totalMass * Math.cos(hillAngle) * Crr;
+
+            // 2. Force of Gravity
+            const forceGravity = g * totalMass * Math.sin(hillAngle);
+
+            // 3. Force of Aerodynamic Drag
+            const forceAero = 0.5 * Cda * rho * Math.pow(velocity, 2);
+
+            // TOTAL POWER
+            const totalForce = forceRolling + forceGravity + forceAero;
+            const powerAtWheel = totalForce * velocity;
+            
+            // Account for drivetrain losses
+            const powerAtCrank = powerAtWheel / (1 - drivetrainLoss);
+
+            // A very simple check for sanity, power can't be negative on average for a ride
+            return Math.max(0, powerAtCrank);
+        }
+
+        function displayResults(power, data) {
+            const totalTimeSeconds = (data.hours * 3600) + (data.minutes * 60);
+            const avgSpeedKph = (data.distance / (totalTimeSeconds / 3600)).toFixed(1);
+            const totalWorkKJ = ((power * totalTimeSeconds) / 1000).toFixed(0);
+
+            avgPowerDisplay.textContent = Math.round(power);
+            avgSpeedDisplay.textContent = `${avgSpeedKph} km/h`;
+            totalTimeDisplay.textContent = `${data.hours}h ${data.minutes}m`;
+            workDoneDisplay.textContent = `${totalWorkKJ} kJ`;
+            
+            // --- Chart generation ---
+            // Simple simulation: power is higher on climbs. We'll generate a fake power profile.
+            const timePoints = 20;
+            const labels = Array.from({length: timePoints}, (_, i) => `Seg ${i + 1}`);
+            const powerData = labels.map(() => {
+                const basePower = power * (0.8 + Math.random() * 0.4); // Fluctuate around average
+                const climbFactor = data.elevation > 100 ? (Math.random() > 0.7 ? 1.5 : 1) : 1; // More spikes if hilly
+                return (basePower * climbFactor).toFixed(0);
+            });
+            
+            if(powerChart) {
+                powerChart.destroy();
+            }
+
+            powerChart = new Chart(chartCanvas, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Estimated Power (W)',
+                        data: powerData,
+                        fill: true,
+                        backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        tension: 0.3,
+                        pointBackgroundColor: 'rgba(59, 130, 246, 1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                        },
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Watts (W)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
